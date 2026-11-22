@@ -681,6 +681,11 @@
           ${plan('pro', 'Pro', '$4', '/month', ['Unlimited students', 'Everything in Free', 'Or $36 a year <span class="tag">not on sale yet</span>', 'Cloud sync across devices <span class="tag">roadmap</span>', 'Scheduled reminders <span class="tag">roadmap</span>'], `<button class="btn" data-act="plan" data-plan="pro">Try Pro (demo)</button>`)}
           ${plan('club', 'Club', '$99', '/school year', ['For NHS chapters &amp; peer-tutoring clubs', 'Unlimited students for the sponsor today', 'Up to 50 tutors <span class="tag">roadmap</span>', 'Sponsor dashboard <span class="tag">roadmap</span>', 'Verified service-hour reports <span class="tag">roadmap</span>'], `<button class="btn ghost" data-act="plan" data-plan="club">Try Club (demo)</button>`)}
         </div>`;
+    },
+
+    // The memory lab is a self-contained module (js/lab.js on js/srs.js); render a safe shell if it is missing.
+    lab(params) {
+      return window.TutorLab ? TutorLab.view(params) : `<h1 tabindex="-1">Memory lab</h1><section class="card"><p class="sub">The memory lab module did not load.</p></section>`;
     }
   };
 
@@ -722,7 +727,10 @@
   /* ---------- router ---------- */
   let lastRoute = null, refocusId = null;   // refocusId: keep focus on a picker that changed the route (arrow keys on a <select>)
   function parseHash() {
-    const [route, ...params] = (location.hash.slice(1) || 'dashboard').split('/').map(p => { try { return decodeURIComponent(p); } catch (e) { return p; } });
+    const h = location.hash.slice(1) || 'dashboard';
+    // #tl=<preset> is a shareable memory-lab bookmark; it lands on the lab route with the preset as params[0].
+    if (h.slice(0, 3) === 'tl=') return { route: 'lab', params: [h.slice(3)] };
+    const [route, ...params] = h.split('/').map(p => { try { return decodeURIComponent(p); } catch (e) { return p; } });
     return { route: views[route] ? route : 'dashboard', params };
   }
   function render() {
@@ -747,6 +755,7 @@
     if (route === 'dashboard') drawChart();
     if (route === 'log') updatePreview();
     if (route === 'reports') generateReport();
+    if (route === 'lab' && window.TutorLab) TutorLab.mount(params);
     if (routeChanged) {
       window.scrollTo(0, 0);
       const keep = refocusId && document.getElementById(refocusId); refocusId = null;

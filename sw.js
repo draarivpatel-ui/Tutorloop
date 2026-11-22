@@ -8,10 +8,10 @@
  *   - only requests under this worker's scope are cached;
  *   - the offline index.html fallback is used for page navigations only, never for scripts/CSS. */
 const PREFIX = 'tutorloop-';
-const VERSION = PREFIX + 'v30';
+const VERSION = PREFIX + 'v31';
 const SCOPE = new URL('./', self.location.href).href;          // e.g. https://aariv.me/Tutorloop/
 const INDEX = new URL('index.html', SCOPE).href;
-const SHELL = ['./', 'index.html', 'styles.css', 'js/core.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+const SHELL = ['./', 'index.html', 'styles.css', 'js/core.js', 'js/srs.js', 'js/lab.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/plex-sans-400.woff2', 'fonts/plex-sans-600.woff2', 'fonts/plex-sans-700.woff2', 'fonts/plex-mono-500.woff2'];
 
 self.addEventListener('install', e => {

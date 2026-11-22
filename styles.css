@@ -273,3 +273,38 @@ canvas { display: block; width: 100%; height: 220px; }
 #app .btn { max-width: 100%; }
 td.who b { white-space: normal; }  /* was nowrap: an 80-character name pushed the page sideways */
 table.stack td > * { min-width: 0; }
+
+/* memory lab */
+.lab-algos { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.lab-algos legend { padding: 0 6px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.lab-algos .check { font-weight: 400; }
+.lab-note { margin: 10px 0 0; }
+.lab-scroll { overflow-x: auto; }
+.lab-table { width: 100%; border-collapse: collapse; }
+.lab-takeaway { margin: 12px 0 0; padding: 10px 14px; background: var(--brand-tint); border-left: 3px solid var(--brand); border-radius: 0 var(--radius) var(--radius) 0; }
+svg.labcurve { display: block; width: 100%; max-width: 760px; height: auto; }
+svg.labcurve .grid { stroke: var(--line); stroke-width: 1; }
+svg.labcurve .tick { fill: var(--muted); font: 11px var(--mono); text-anchor: end; }
+svg.labcurve .xtick { fill: var(--muted); font: 11px var(--mono); text-anchor: middle; }
+svg.labcurve .thresh { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg.labcurve .threshlabel { fill: var(--warn); font: 600 11px var(--sans); text-anchor: end; }
+svg.labcurve .curve { stroke: var(--brand); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+svg.labcurve .rev { fill: var(--card); stroke: var(--good); stroke-width: 2.5; }
+svg.labcurve .revfail { fill: var(--bad); stroke: var(--bad); }
+.lab-revlog, .lab-exportview { margin-top: 10px; }
+.lab-digestline { margin: 10px 0; font-size: 13px; }
+.lab-digest { font-family: var(--mono); font-size: 12px; word-break: break-all; background: var(--brand-tint); padding: 2px 6px; border-radius: 3px; }
+#labExportText { max-height: 260px; overflow: auto; font-family: var(--mono); font-size: 12px; background: #f4f4f2; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; white-space: pre-wrap; word-break: break-all; }
+.lab-verify { margin: 10px 0 0; }
+.lab-verify.pass { color: var(--good); }
+.lab-verify.fail { color: var(--bad); }
+.lab-testsum { font-weight: 600; margin: 12px 0 6px; }
+.lab-testsum.pass { color: var(--good); }
+.lab-testsum.fail { color: var(--bad); }
+.lab-tests { margin: 0; padding-left: 24px; font-size: 14px; }
+.lab-tests li { margin: 3px 0; }
+.lab-tests li.pass::marker { color: var(--good); }
+.lab-tests li.fail { color: var(--bad); font-weight: 600; }
+@media (max-width: 640px) {
+  .lab-algos { flex-direction: column; }
+}
