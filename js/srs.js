@@ -226,7 +226,7 @@
         reviews += CRAM_REPS;
       }
       for (let day = 0; day < o.horizonDays; day++) {
-        dailyRetention.push(meanRetention(cards, day));
+        dailyRetention.push(meanRetention(cards, day + 1));   // index 0 is the end of the first study day
         dailyBacklog.push(0);
         dailyMinutes.push(day === 0 ? minutes : 0);
       }
@@ -251,7 +251,7 @@
         minutes += o.minutesPerReview; dayMinutes += o.minutesPerReview; capacity--; done++; reviews++;
       }
       const backlog = due.length - done;
-      dailyRetention.push(meanRetention(cards, day));
+      dailyRetention.push(meanRetention(cards, day + 1));   // index 0 is the end of the first study day
       dailyBacklog.push(backlog);
       dailyMinutes.push(dayMinutes);
     }
@@ -327,11 +327,13 @@
 
   /** One export payload shared by every format, so a config change produces exactly ONE digest. */
   function exportPayload(cfg, results) {
+    const c = cleanOpts(cfg);
     return {
       app: 'TutorLoop Memory Lab', kind: 'study-analytics', version: 1,
       config: {
-        algorithms: results.map(r => r.algo), horizonDays: cfg.horizonDays, deckSize: cfg.deckSize,
-        dailyCap: cfg.dailyCap, difficulty: cfg.difficulty, seed: cfg.seed
+        algorithms: results.map(r => r.algo), horizonDays: c.horizonDays, deckSize: c.deckSize,
+        dailyCap: c.dailyCap, newPerDay: c.newPerDay, difficulty: c.difficulty, seed: c.seed,
+        desiredRetention: c.desiredRetention, minutesPerReview: c.minutesPerReview, minutesPerNew: c.minutesPerNew
       },
       metrics: results.map(r => ({
         algo: r.algo, label: r.label,
@@ -364,7 +366,7 @@
     const c = payload.config;
     const rows = [
       ['# ' + EXPORT_TAG + ' (' + DIGEST_NOTE + ')'],
-      ['# horizonDays', c.horizonDays, 'deckSize', c.deckSize, 'dailyCap', c.dailyCap, 'difficulty', c.difficulty, 'seed', c.seed],
+      ['# horizonDays', c.horizonDays, 'deckSize', c.deckSize, 'dailyCap', c.dailyCap, 'newPerDay', c.newPerDay, 'difficulty', c.difficulty, 'seed', c.seed, 'desiredRetention', c.desiredRetention, 'minutesPerReview', c.minutesPerReview, 'minutesPerNew', c.minutesPerNew],
       ['algorithm', 'retention_day30_pct', 'retention_day90_pct', 'review_minutes', 'reviews', 'mastered_cards', 'mastered_per_hour', 'backlog_peak']
     ];
     for (const m of payload.metrics) {
@@ -378,7 +380,9 @@
     const c = payload.config;
     let body = '# ' + EXPORT_TAG + '\n\n' + DIGEST_NOTE + '.\n\n' +
       'Config: ' + c.deckSize + ' cards, ' + c.horizonDays + '-day horizon, daily cap ' + c.dailyCap +
-      ', difficulty ' + c.difficulty + ', seed ' + c.seed + '.\n\n' +
+      ', newPerDay ' + c.newPerDay + ', difficulty ' + c.difficulty + ', seed ' + c.seed +
+      ', desiredRetention ' + c.desiredRetention + ', minutesPerReview ' + c.minutesPerReview +
+      ', minutesPerNew ' + c.minutesPerNew + '.\n\n' +
       '| Algorithm | Recall day 30 | Recall day 90 | Review minutes | Reviews | Mastered | Mastered/hour | Backlog peak |\n' +
       '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n';
     for (const m of payload.metrics) {

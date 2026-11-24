@@ -49,4 +49,14 @@ test('README quotes the real DOM smoke and unit counts', () => {
   assert.ok(m, 'unit row not found');
   assert.equal(+m[1], unit, 'README says ' + m[1] + ', core.test.js has ' + unit);
 });
+test('README and shipped app source contain no literal em or en dashes', () => {
+  const files = ['README.md', 'index.html', 'styles.css', ...fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
+  const bad = [];
+  for (const f of files) {
+    const txt = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    if (txt.includes('\u2014') || txt.includes('\u2013')) bad.push(f);
+  }
+  assert.deepEqual(bad, []);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);

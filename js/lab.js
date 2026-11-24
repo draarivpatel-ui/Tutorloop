@@ -85,6 +85,7 @@
         <details class="lab-exportview"><summary>View the JSON export</summary><pre id="labExportText" tabindex="0"></pre></details>
         <h3 class="h-s">Replay / tamper check</h3>
         <p class="sub tight">Paste any TutorLoop export (JSON, CSV or Markdown) and the digest is recomputed over the bytes in the file.</p>
+        <label for="labVerifyIn">Export to verify</label>
         <textarea id="labVerifyIn" rows="4" spellcheck="false" placeholder="Paste a checksummed export here"></textarea>
         <div class="actions"><button class="btn small ghost" type="button" id="labVerifyBtn">Verify digest</button>
           <button class="btn small ghost" type="button" id="labVerifyFill">Fill with current export</button></div>
@@ -171,7 +172,13 @@
     const resEl = document.getElementById('labResults');
     if (!algos.length) {
       resEl.innerHTML = '<p class="sub">Pick at least one scheduler to compare.</p>';
-      results = null; return;
+      results = null; payload = null; digest = ''; curve = null;
+      document.getElementById('labCurve').innerHTML = '';
+      document.getElementById('labRevLog').innerHTML = '';
+      document.getElementById('labDigest').textContent = '';
+      document.getElementById('labExportText').textContent = '';
+      for (const id of ['labDlJson', 'labDlCsv', 'labDlMd']) document.getElementById(id).disabled = true;
+      return;
     }
     const opts = { horizonDays: cfg.horizonDays, deckSize: cfg.deckSize, dailyCap: cfg.dailyCap, difficulty: cfg.difficulty, seed: cfg.seed };
     results = S.compare(opts, algos);
@@ -186,6 +193,7 @@
     document.getElementById('labRevLog').innerHTML = revLog(curve);
     document.getElementById('labDigest').textContent = digest;
     document.getElementById('labExportText').textContent = S.exportJSON(payload);
+    for (const id of ['labDlJson', 'labDlCsv', 'labDlMd']) document.getElementById(id).disabled = false;
   }
 
   function revLog(traj) {
@@ -236,10 +244,10 @@
     const res = S.verifyExport(document.getElementById('labVerifyIn').value);
     if (res.ok) {
       out.className = 'lab-verify pass';
-      out.innerHTML = '<b>Digest verifies.</b> The ' + esc(res.format) + ' export is byte-for-byte what TutorLoop produced (sha256 <code>' + esc(res.actual.slice(0, 16)) + '&hellip;</code>).';
+      out.innerHTML = '<b>Digest verifies.</b> The ' + esc(res.format) + ' export matches its embedded SHA-256 digest (sha256 <code>' + esc(res.actual.slice(0, 16)) + '&hellip;</code>).';
     } else {
       out.className = 'lab-verify fail';
-      out.innerHTML = '<b>Tampered or unreadable.</b> ' + esc(res.error ? res.error :
+      out.innerHTML = '<b>Tampered or unreadable.</b> ' + (res.error ? esc(res.error) :
         'Digest mismatch: the file claims <code>' + esc((res.expected || '').slice(0, 16)) + '&hellip;</code> but its bytes recompute to <code>' + esc((res.actual || '').slice(0, 16)) + '&hellip;</code>.');
     }
   }

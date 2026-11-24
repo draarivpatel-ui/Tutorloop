@@ -83,7 +83,7 @@
    * button or Escape, and are fully removed afterwards (hidden + emptied) so no invisible Undo button
    * is left behind for keyboards, screen readers, or page scrapers. Ctrl/Cmd+Z still undoes after. */
   const TOAST_MS = { undo: 8000, plain: 3000 };
-  let toastTimer, toastFade, toastLeft = 0, toastStart = 0, toastGen = 0;
+  let toastTimer, toastFade, toastLeft = 0, toastStart = 0, toastGen = 0, toastPaused = false;
   function toastEl() { return document.getElementById('toast'); }
   function armToast(ms) { clearTimeout(toastTimer); toastLeft = ms; toastStart = Date.now(); toastTimer = setTimeout(hideToast, ms); }
   // Keyboard users who Tab into the toast must not be dropped on <body> when it closes (Escape, ×, Undo):
@@ -100,7 +100,7 @@
   function hideToast(keepFocus) {
     const t = toastEl(); if (!t) return;
     if (keepFocus !== true && toastHasFocus()) toastReturnFocus();
-    clearTimeout(toastTimer); clearTimeout(toastFade);
+    clearTimeout(toastTimer); clearTimeout(toastFade); toastPaused = false;
     t.classList.remove('show');
     const gen = toastGen;
     toastFade = setTimeout(() => { if (gen === toastGen) { t.hidden = true; t.innerHTML = ''; } }, 250);
@@ -108,7 +108,7 @@
   function toast(msg, undo, returnSel) {
     const t = toastEl(); if (!t) return;
     const back = toastHasFocus();
-    toastGen++; clearTimeout(toastFade);
+    toastGen++; clearTimeout(toastFade); toastPaused = false;
     toastReturnSel = returnSel || null; toastReturnEl = null;
     t.innerHTML = '<span class="toast-msg">' + esc(msg) + '</span>' + (undo ? '<button type="button" class="toast-undo">Undo</button>' : '') +
       '<button type="button" class="toast-close" aria-label="Dismiss notification">&times;</button>';
@@ -122,8 +122,15 @@
   }
   (function wireToast() {
     const t = toastEl(); if (!t) return;
-    const pause = () => { if (!t.classList.contains('show')) return; clearTimeout(toastTimer); toastLeft = Math.max(0, toastLeft - (Date.now() - toastStart)); };
-    const resume = () => { if (t.classList.contains('show') && !t.matches(':hover') && !t.contains(document.activeElement)) armToast(Math.max(toastLeft, 2000)); };
+    const pause = () => {
+      if (!t.classList.contains('show') || toastPaused) return;
+      clearTimeout(toastTimer); toastLeft = Math.max(0, toastLeft - (Date.now() - toastStart)); toastPaused = true;
+    };
+    const resume = () => {
+      if (t.classList.contains('show') && !t.matches(':hover') && !t.contains(document.activeElement)) {
+        toastPaused = false; armToast(Math.max(toastLeft, 2000));
+      }
+    };
     t.addEventListener('mouseenter', pause); t.addEventListener('focusin', pause);
     t.addEventListener('focusin', e => { if (e.relatedTarget && !t.contains(e.relatedTarget)) toastReturnEl = e.relatedTarget; });
     t.addEventListener('mouseleave', resume); t.addEventListener('focusout', () => setTimeout(resume, 0));
@@ -176,7 +183,7 @@
 
   // Which field each validation message is about, so the field can say it is invalid and point at the message.
   const FIELD_FOR = [[/^Student name|student named/i, 'name'], [/^Hourly rate|^Rate override/i, 'rate'], [/^Parent email/i, 'parentEmail'],
-    [/^Email/i, 'email'], [/^Pick a student/i, 'clientId'], [/\bdate\b|the year/i, 'date'], [/^Duration/i, 'minutes'], [/goal/i, 'serviceGoal']];
+    [/^From date/i, 'from'], [/\bTo date\b/i, 'to'], [/^Email/i, 'email'], [/^Pick a student/i, 'clientId'], [/\bdate\b|the year/i, 'date'], [/^Duration/i, 'minutes'], [/goal/i, 'serviceGoal']];
   /** Show a form's errors in its role=alert box. Multi-field forms move focus to the box; a one-field form passes
    *  that field as focusEl, so the user can fix it at once and the alert is read once (not again as the focused box). */
   function showErrors(form, errs, focusEl) {
@@ -184,7 +191,7 @@
     box.innerHTML = errs.length ? '<ul>' + errs.map(e => '<li>' + esc(e) + '</li>').join('') + '</ul>' : '';
     // Mark the fields the messages are about (WCAG 3.3.1) and point them at the message box; clear fields now fixed.
     if (!box.id) box.id = (form.id || 'form') + '-errors';
-    const bad = new Set(errs.map(e => (FIELD_FOR.find(([re]) => re.test(e)) || [])[1]).filter(Boolean));
+    const bad = new Set(errs.flatMap(e => FIELD_FOR.filter(([re]) => re.test(e)).map(([, field]) => field)).filter(Boolean));
     Array.prototype.forEach.call(form.elements, el => {
       if (!el.name || el.id === 'pay-amount' || el.type === 'hidden' || el.type === 'submit' || el.type === 'button') return;  // pay-amount is wired by hand
       const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(x => x && x !== box.id);
@@ -398,6 +405,7 @@
         <p class="sub">TutorLoop turns your session notes into a parent-ready progress update. It runs entirely in your browser, so student notes never leave your device.</p>
         <div class="grid two">
           <form class="card" id="reportForm">
+            <div class="form-errors" tabindex="-1" role="alert"></div>
             <div class="row one"><div><label for="r-client">Student</label><select id="r-client" name="clientId">${clientOptions()}</select></div></div>
             <div class="row one"><div><label for="r-preset">Period</label><select id="r-preset" name="preset">
               <option value="last30">Last 30 days</option><option value="month">This month</option><option value="last90">Last 90 days</option><option value="all">All sessions</option><option value="custom">Custom dates</option></select></div></div>
@@ -799,6 +807,16 @@
   }
 
   /* ---------- events ---------- */
+  // The skip link cannot use its href normally: this app's hashes are routes, so "#app" would be
+  // interpreted as an unknown route and send keyboard users back to the dashboard.
+  document.addEventListener('click', e => {
+    const skip = e.target.closest('.skip');
+    if (!skip) return;
+    e.preventDefault();
+    $app.focus({ preventScroll: true });
+    if ($app.scrollIntoView) $app.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+
   document.addEventListener('input', e => {
     if (e.target.closest('#sessionForm')) updatePreview();
     if (e.target.id === 'p-venmo' || e.target.id === 'p-paymethod') {
@@ -808,6 +826,21 @@
     if (e.target.id === 'reportOut') { updateMailLink(); autosize(e.target); }
     if (e.target.id === 'r-from' || e.target.id === 'r-to') { const p = document.getElementById('r-preset'); if (p) p.value = 'custom'; }
   });
+  // Route pickers navigate on change. macOS opens a closed select's menu on ArrowDown instead of
+  // stepping the value, so keyboard users never reach the change event there; step these picker
+  // controls explicitly and dispatch the same change event mouse selection produces.
+  document.addEventListener('keydown', e => {
+    if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (!t || !['invPick', 'sumMonth', 'sumWho'].includes(t.id)) return;
+    const dir = e.key === 'ArrowDown' ? 1 : -1;
+    const next = Math.max(0, Math.min(t.options.length - 1, t.selectedIndex + dir));
+    if (next === t.selectedIndex) return;
+    e.preventDefault();
+    t.selectedIndex = next;
+    t.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'f-client' && !document.getElementById('sessionForm').dataset.id) {
@@ -893,7 +926,10 @@
       if (errs.length) return showErrors(f, errs);
       commit('Profile saved', () => { Object.assign(state.profile, { name: d.name, business: d.business, email: d.email, venmo: d.venmo, payMethod: d.payMethod, referralFooter: !!d.referralFooter, serviceGoal: Number(d.serviceGoal) > 0 ? Number(d.serviceGoal) : '' }); });
     }
-    if (f.id === 'reportForm') { generateReport(); toast('Update generated'); }
+    if (f.id === 'reportForm') {
+      if (d.from && d.to && d.from > d.to) return showErrors(f, ['From date must be the same as or before the To date.']);
+      showErrors(f, []); generateReport(); toast('Update generated');
+    }
   });
 
   document.addEventListener('click', e => {

@@ -207,7 +207,7 @@ canvas { display: block; width: 100%; height: 220px; }
   .sub-inline { display: block; margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  html { scroll-behavior: auto !important; }
   .toast { transition: none; }
 }
 @media print {
@@ -281,7 +281,7 @@ table.stack td > * { min-width: 0; }
 .lab-note { margin: 10px 0 0; }
 .lab-scroll { overflow-x: auto; }
 .lab-table { width: 100%; border-collapse: collapse; }
-.lab-takeaway { margin: 12px 0 0; padding: 10px 14px; background: var(--brand-tint); border-left: 3px solid var(--brand); border-radius: 0 var(--radius) var(--radius) 0; }
+.lab-takeaway { margin: 12px 0 0; padding: 10px 14px; background: var(--brand-tint); border: 1px solid var(--line); border-radius: var(--radius); }
 svg.labcurve { display: block; width: 100%; max-width: 760px; height: auto; }
 svg.labcurve .grid { stroke: var(--line); stroke-width: 1; }
 svg.labcurve .tick { fill: var(--muted); font: 11px var(--mono); text-anchor: end; }

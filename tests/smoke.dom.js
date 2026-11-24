@@ -71,6 +71,14 @@ ok('pitch page fee math matches published Stripe rates', text().includes('$0.44'
 
 go('reports');
 ok('parent update auto-generates', d.getElementById('reportOut').value.startsWith('Hi Mrs. Chen,'));
+{ const rf = d.getElementById('reportForm');
+  rf.querySelector('[name=from]').value = '2026-11-20'; rf.querySelector('[name=to]').value = '2026-11-01';
+  submit(rf);
+  const bad = [...rf.querySelectorAll('[aria-invalid=true]')].map(x => x.name).sort().join(',');
+  ok('report custom date range refuses a From date after the To date and marks both fields', rf.querySelector('.form-errors').textContent.includes('From date') && bad === 'from,to');
+  rf.querySelector('[name=to]').value = '2026-11-21'; submit(rf);
+  ok('report custom date range clears the error once valid', !rf.querySelector('.form-errors').textContent.includes('From date') && !rf.querySelector('[aria-invalid=true]'));
+}
 
 go('students');
 const f = d.getElementById('clientForm');

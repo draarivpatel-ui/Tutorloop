@@ -425,9 +425,9 @@ test('cram reviews exactly deckSize * 3 and spends every minute on day 0', () =>
   for (let i = 1; i < 60; i++) assert.strictEqual(r.dailyMinutes[i], 0);
   for (const b of r.dailyBacklog) assert.strictEqual(b, 0);
 });
-test('cram recall decays strictly monotonically after day 0', () => {
+test('cram recall decays strictly monotonically from the first end-of-day sample', () => {
   const r = S.simulate('cram', { horizonDays: 60, deckSize: 10 });
-  assert.strictEqual(r.dailyRetention[0], 1);
+  assert.ok(r.dailyRetention[0] < 1);
   for (let i = 1; i < 60; i++) assert.ok(r.dailyRetention[i] < r.dailyRetention[i - 1], 'day ' + i);
 });
 test('retention30 / retention90 are null only when the horizon is too short', () => {
@@ -1147,6 +1147,35 @@ test('an empty payload still produces a verifiable export', () => {
   const p = S.exportPayload(S.cleanOpts({}), []);
   assert.strictEqual(p.metrics.length, 0);
   assert.strictEqual(S.verifyExport(S.exportJSON(p)).ok, true);
+});
+
+
+test('export payload carries every simulation parameter needed to reproduce a run', () => {
+  const raw = { horizonDays: 45, deckSize: 33, dailyCap: 17, newPerDay: 3, difficulty: 'hard', seed: 99, desiredRetention: 0.85, minutesPerReview: 0.75, minutesPerNew: 1.5 };
+  const cfg = S.cleanOpts(raw);
+  const payload = S.exportPayload(cfg, S.compare(cfg, ['fsrs']));
+  for (const key of ['horizonDays', 'deckSize', 'dailyCap', 'newPerDay', 'difficulty', 'seed', 'desiredRetention', 'minutesPerReview', 'minutesPerNew']) {
+    assert.strictEqual(payload.config[key], cfg[key], key);
+  }
+});
+test('CSV and Markdown exports carry the full reproducibility config', () => {
+  const cfg = S.cleanOpts({ horizonDays: 45, deckSize: 33, dailyCap: 17, newPerDay: 3, difficulty: 'hard', seed: 99, desiredRetention: 0.85, minutesPerReview: 0.75, minutesPerNew: 1.5 });
+  const payload = S.exportPayload(cfg, S.compare(cfg, ['fsrs']));
+  const configLine = S.exportCSV(payload).split('\r\n')[1];
+  const md = S.exportMarkdown(payload);
+  for (const piece of ['newPerDay', 'desiredRetention', 'minutesPerReview', 'minutesPerNew']) {
+    assert.ok(configLine.includes(piece), 'CSV missing ' + piece);
+    assert.ok(md.includes(piece), 'Markdown missing ' + piece);
+  }
+});
+
+test('retention day labels measure elapsed days after the first study session', () => {
+  const r = S.simulate('cram', { horizonDays: 30, deckSize: 1, difficulty: 'medium', seed: 4 });
+  const stability = S.DIFFICULTY.medium.s0 * (1 + 0.25 * 2);   // cram: three massed passes on day 0
+  assert.ok(Math.abs(r.retention30 - S.retrievability(30, stability)) < 1e-12,
+    'retention30 was ' + r.retention30 + ', expected ' + S.retrievability(30, stability));
+  assert.ok(Math.abs(r.dailyRetention[0] - S.retrievability(1, stability)) < 1e-12,
+    'the first end-of-day sample should be after one elapsed day');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

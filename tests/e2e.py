@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = os.environ.get('SHOTS')
 AXE_PATH = ROOT / 'node_modules' / 'axe-core' / 'axe.min.js'
-ROUTES = ['dashboard', 'log', 'students', 'reports', 'invoices', 'hours', 'summary', 'settings', 'about']
+ROUTES = ['dashboard', 'log', 'students', 'reports', 'invoices', 'hours', 'summary', 'settings', 'lab', 'about']
 
 results, failures = [], []
 def check(name, cond, detail=''):
@@ -409,9 +409,13 @@ console.log(JSON.stringify(s));""", str(ROOT / 'js' / 'core.js')]).decode()
                   t[0] == 'status' and t[1] == 'polite' and '$5.00 recorded for Ethan' in t[2] and pg.evaluate(AE) == 'pay-amount', (t, pg.evaluate(AE)))
             n = 0
             while pg.evaluate(AE) != 'toast-undo' and n < 30: pg.keyboard.press('Tab'); n += 1
-            pg.keyboard.press('Escape'); pg.wait_for_timeout(350)
+            pg.keyboard.press('Escape')
+            hidden = False
+            for _ in range(24):
+                if pg.evaluate("document.getElementById('toast').hidden"): hidden = True; break
+                pg.wait_for_timeout(50)
             check(f'kbd {w}px: Escape closes the toast and returns focus to the amount field (not <body>)',
-                  pg.evaluate("document.getElementById('toast').hidden") and pg.evaluate(AE) == 'pay-amount', pg.evaluate(AE))
+                  hidden and pg.evaluate(AE) == 'pay-amount', (hidden, pg.evaluate(AE)))
             pg.focus('#pay-amount'); pg.keyboard.type('1'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
             n = 0
             while pg.evaluate(AE) != 'toast-undo' and n < 30: pg.keyboard.press('Tab'); n += 1
@@ -596,6 +600,49 @@ console.log(JSON.stringify(s));""", str(ROOT / 'js' / 'core.js')]).decode()
         over = pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check('students keyboard: no horizontal overflow at 390px', over <= 0, f'{over}px')
         check('students keyboard: no page errors', not errs, str(errs))
+        ctx.close()
+
+        # memory lab export panel: the paste box needs a real label, a mismatch must not print literal
+        # HTML tags, and unchecking every scheduler must clear the stale export instead of leaving the old digest live.
+        ctx = b.new_context(viewport={'width': 1280, 'height': 900}, service_workers='block'); pg = ctx.new_page()
+        pg.goto(URL); pg.wait_for_timeout(300); go(pg, 'lab'); pg.wait_for_timeout(300)
+        check('memory lab: verify textarea has a visible label', pg.locator('label[for=labVerifyIn]').count() == 1)
+        pg.click('#labVerifyFill'); pg.wait_for_timeout(100)
+        original = pg.input_value('#labVerifyIn')
+        tampered = original.replace('"deckSize": 40', '"deckSize": 41', 1)
+        pg.fill('#labVerifyIn', tampered); pg.click('#labVerifyBtn'); pg.wait_for_timeout(100)
+        check('memory lab: digest mismatch explains itself with markup, not literal HTML tags',
+              'Tampered or unreadable' in pg.inner_text('#labVerifyOut') and pg.locator('#labVerifyOut code').count() >= 2,
+              pg.inner_html('#labVerifyOut')[:240])
+        for cb in pg.locator('input[name=algo]').all():
+            if cb.is_checked(): cb.click()
+        pg.click('#labForm button[type=submit]'); pg.wait_for_timeout(200)
+        lab_state = pg.evaluate("({digest: document.getElementById('labDigest').textContent, exportText: document.getElementById('labExportText').textContent, disabled: [...document.querySelectorAll('#labDlJson,#labDlCsv,#labDlMd')].map(b => b.disabled), message: document.getElementById('labResults').textContent})")
+        check('memory lab: unchecking every scheduler clears the stale export and disables downloads',
+              'Pick at least one scheduler' in lab_state['message'] and not lab_state['digest'] and not lab_state['exportText'] and all(lab_state['disabled']), lab_state)
+        ctx.close()
+
+        # Skip link: because the app uses location.hash as its router, the skip target must be focused
+        # without letting "#app" become a bogus route and bounce the user back to the dashboard.
+        ctx = b.new_context(viewport={'width': 1280, 'height': 900}, service_workers='block'); pg = ctx.new_page()
+        pg.goto(URL); pg.wait_for_timeout(300); pg.click('#app [data-act=demo]'); pg.wait_for_timeout(250); go(pg, 'settings'); pg.wait_for_timeout(150)
+        pg.focus('.skip'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+        check('skip link focuses the main app without changing the current route',
+              pg.evaluate("location.hash") == '#settings' and pg.evaluate("document.activeElement && document.activeElement.id") == 'app',
+              (pg.evaluate("location.hash"), pg.evaluate("document.activeElement && document.activeElement.id"), pg.inner_text('#app h1')))
+        ctx.close()
+
+        # Toast timing: hover and focus both pause the countdown, but nested/overlapping pauses must not
+        # subtract the same elapsed time twice (WCAG 2.2.1: the user gets the full time limit).
+        ctx = b.new_context(viewport={'width': 1280, 'height': 900}, service_workers='block'); pg = ctx.new_page()
+        pg.goto(URL); pg.wait_for_timeout(300); pg.click('#app [data-act=demo]'); pg.wait_for_timeout(250)
+        pg.click('[data-act=markPaidAll]'); pg.wait_for_timeout(150)
+        pg.hover('#toast'); pg.wait_for_timeout(3000)
+        pg.focus('.toast-undo'); pg.wait_for_timeout(100)
+        pg.hover('#nav'); pg.focus('#app h1'); pg.wait_for_timeout(3200)
+        check('toast hover plus focus pauses countdown once, not twice',
+              pg.evaluate("document.getElementById('toast').classList.contains('show')"),
+              pg.evaluate("document.getElementById('toast').outerHTML"))
         ctx.close()
 
         # first paint: the footer must not paint at the top and then jump below the app (CLS was 0.10 at 390px)
