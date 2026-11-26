@@ -118,6 +118,16 @@ try:
         go(pg, 'hours')
         if pg.locator('[data-act=print]:not([disabled])').count():
             doc(pg, 'service-hours-log', 2, must=('Volunteer tutoring log', 'Sponsor signature'))
+        # The dashboard is a workspace, not a document: printing it must not print its buttons,
+        # forms or onboarding card (Nov 2026: it used to print every control).
+        go(pg, 'dashboard'); pg.wait_for_timeout(300)
+        pg.emulate_media(media='print')
+        chrome_count = pg.evaluate("""() => {
+            const n = (sel) => [...document.querySelectorAll(sel)].filter(e => getComputedStyle(e).display !== 'none').length;
+            return {buttons: n('#app button'), forms: n('#app form'), inputs: n('#app input'), quickstart: n('#app .quickstart')};
+        }""")
+        pg.emulate_media(media='screen')
+        check('dashboard print: no buttons, forms or onboarding card print', all(v == 0 for v in chrome_count.values()), chrome_count)
         check('no page errors or console errors while printing', not errors, errors)
         b.close()
 finally:
