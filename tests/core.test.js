@@ -285,6 +285,10 @@ test('CSV neutralises spreadsheet formula injection', () => {
   assert.strictEqual(C.csvEscape('+1'), "'+1");
   assert.strictEqual(C.csvEscape('@SUM(A1)'), "'@SUM(A1)");
   assert.strictEqual(C.csvEscape(-5), '-5'); // real numbers are left alone
+  assert.strictEqual(C.csvEscape('\u200B=cmd'), "'\u200B=cmd");
+  assert.strictEqual(C.csvEscape('\u00A0+cmd'), "'\u00A0+cmd");
+  assert.strictEqual(C.csvEscape(' \uFEFF@cmd'), "' \uFEFF@cmd");
+  assert.strictEqual(C.csvEscape('\uFF1D2+2'), "'\uFF1D2+2");
 });
 
 /* import */

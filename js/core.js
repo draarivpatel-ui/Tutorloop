@@ -606,7 +606,7 @@
    */
   function csvEscape(v) {
     let s = String(v == null ? '' : v);
-    if (typeof v !== 'number' && /^\s*[=+\-@\t\r]/.test(s)) s = "'" + s; // first NON-whitespace char: a padded cell still injects
+    if (typeof v !== 'number' && /^[\s\p{Cf}\p{Cc}]*[=+\-@\t\r]/u.test(s.normalize('NFKC'))) s = "'" + s; // invisible or whitespace padding still injects
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
