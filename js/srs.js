@@ -314,11 +314,45 @@
 
   /* ============================ export builders + tamper check ============================ */
 
-  /** canonicalJSON: JSON.stringify with object keys sorted at every level, so a digest is stable. */
-  function canonicalJSON(v) {
-    if (v === null || typeof v !== 'object') return JSON.stringify(v);
-    if (Array.isArray(v)) return '[' + v.map(canonicalJSON).join(',') + ']';
-    return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonicalJSON(v[k])).join(',') + '}';
+  /** canonicalJSON: JSON.stringify with object keys sorted at every level, so a digest is stable.
+   *  Iterative, with cycle detection, so a pasted hostile export cannot overflow the call stack. */
+  function canonicalJSON(root) {
+    if (root === null || typeof root !== 'object') return JSON.stringify(root);
+    const active = [], stack = [{ v: root, keys: null, i: 0, parts: null, prefix: '' }];
+    let answer = '';
+    function emit(text) {
+      const parent = stack[stack.length - 1];
+      if (!parent) { answer = text; return; }
+      parent.parts.push(parent.prefix + text);
+      parent.prefix = '';
+    }
+    function primitive(v) { return v === null || typeof v !== 'object' ? JSON.stringify(v) : null; }
+    while (stack.length) {
+      const fr = stack[stack.length - 1];
+      if (fr.keys === null) {
+        if (active.includes(fr.v)) throw new Error('cyclic input cannot be canonicalized');
+        active.push(fr.v);
+        fr.keys = Array.isArray(fr.v) ? true : Object.keys(fr.v).sort();
+        fr.parts = [];
+      }
+      if (fr.keys === true) {
+        if (fr.i < fr.v.length) {
+          const v = fr.v[fr.i++], p = primitive(v);
+          if (p !== null) emit(p);
+          else stack.push({ v, keys: null, i: 0, parts: null, prefix: '' });
+          continue;
+        }
+        active.pop(); stack.pop(); emit('[' + fr.parts.join(',') + ']'); continue;
+      }
+      if (fr.i < fr.keys.length) {
+        const k = fr.keys[fr.i++], v = fr.v[k], p = primitive(v);
+        if (p !== null) emit(JSON.stringify(k) + ':' + p);
+        else { fr.prefix = JSON.stringify(k) + ':'; stack.push({ v, keys: null, i: 0, parts: null, prefix: '' }); }
+        continue;
+      }
+      active.pop(); stack.pop(); emit('{' + fr.parts.join(',') + '}');
+    }
+    return answer;
   }
 
   const EXPORT_TAG = 'TutorLoop Memory Lab study-analytics export v1';

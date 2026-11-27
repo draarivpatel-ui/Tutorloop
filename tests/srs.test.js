@@ -1178,5 +1178,18 @@ test('retention day labels measure elapsed days after the first study session', 
     'the first end-of-day sample should be after one elapsed day');
 });
 
+test('canonicalJSON deep input cannot overflow the verifier stack', () => {
+  const deep = '{"a":'.repeat(5000) + '0' + '}'.repeat(5000);
+  const text = '{"payload":' + deep + ',"sha256":"' + '0'.repeat(64) + '"}';
+  const r = S.verifyExport(text);
+  assert.strictEqual(r.format, 'json');
+  assert.strictEqual(r.ok, false);
+});
+
+test('canonicalJSON cyclic input is rejected without a stack overflow', () => {
+  const x = {}; x.self = x;
+  assert.throws(() => S.canonicalJSON(x), /cyclic/i);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
