@@ -15,7 +15,7 @@ Students who tutor run a real small business, but they do it with tools built fo
 - **Updating parents.** Families paying for tutoring want to know what was covered and whether it's working. Writing that every week takes time, so it rarely happens.
 - **Proving service hours.** Volunteer tutoring often counts toward NHS or other service-hour requirements, which need a log a sponsor can sign. Students rebuild it by hand at the end of the semester.
 
-**Why existing tools miss them:** tutoring and scheduling software is built for tutoring companies with staff, payroll, and a budget. It's too complex and too expensive for a 16-year-old with three students. Generic tools (spreadsheets, notes, Venmo) each cover one job and don't talk to each other.
+**Why existing tools miss them:** tutoring and scheduling software is built for tutoring companies with staff, payroll, and a budget. It's too complex and too expensive for a student tutor with three students. Generic tools (spreadsheets, notes, Venmo) each cover one job and don't talk to each other.
 
 *Evidence status:* the problem comes from what Aariv sees among students at his school. There are no formal interviews or survey data yet. Add 3-5 real tutor quotes here if you collect them; don't invent any.
 

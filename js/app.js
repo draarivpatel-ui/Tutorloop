@@ -617,7 +617,7 @@
           <p class="sub mt-s">So sustainability doesn't need scale: a couple of paying tutors or one chapter covers the server, and every customer after that is margin. Not counted: our own time, and Cloudflare usage above the included amounts.</p></section>`;
         })()}
         <section class="card mt-s"><h3>Go-to-market, in order</h3>
-          <ol><li><b>Seed:</b> NHS and math-club tutors at our own school and nearby county ISD schools; demo at a chapter meeting.</li>
+          <ol><li><b>Seed:</b> NHS and math-club tutors at our own school and nearby schools; demo at a chapter meeting.</li>
             <li><b>Start with one sponsor:</b> one NHS adviser gets a free semester of Club in exchange for feedback. Their pain (collecting and checking hours) is what drives a chapter-wide rollout.</li>
             <li><b>Word of mouth:</b> tutors can switch on an opt-in "Sent with TutorLoop" line, so every parent update and invoice carries a link (no tracking).</li>
             <li><b>Annual Pro test:</b> card and billing fees take ${Math.round(fee(4) / 4 * 100)}% of a $4 monthly charge (mostly the flat 30¢), so an annual Pro price is the first pricing experiment.</li></ol></section>
