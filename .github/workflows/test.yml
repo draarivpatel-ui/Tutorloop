@@ -1,18 +1,37 @@
-name: tests
-on: [push, pull_request]
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
 jobs:
   test:
+    name: test
     runs-on: ubuntu-24.04   # pinned: ubuntu-latest moves to 26.04 from Oct 19, 2026 (actions/runner-images#14748)
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm ci
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
       - run: npm test           # unit tests for js/core.js
       - run: npm run test:dom   # jsdom smoke test
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r requirements-ci.txt
+      - run: python -m playwright install --with-deps chromium
       - run: python tests/e2e.py   # real-browser e2e, offline, axe, mobile layout
       - run: python tests/axe_baseline.py   # axe-core WCAG 2.2 AA (incl. target-size) at 360/1280: no NEW serious/critical vs the Oct 12 audit baseline
       - run: sudo apt-get install -y poppler-utils   # pdfinfo/pdftotext for the print check
