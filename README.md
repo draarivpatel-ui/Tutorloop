@@ -1,6 +1,6 @@
 # TutorLoop
 
-**Live demo:** https://aariv.me/Tutorloop/ · **Why TutorLoop / pricing:** https://aariv.me/Tutorloop/#about (GitHub Pages on a custom domain; the github.io address redirects there). Click **"Try it with sample data"** to explore. The sample students are fictional.
+**Live demo:** https://aariv.xyz/Tutorloop/ · **Why TutorLoop / pricing:** https://aariv.xyz/Tutorloop/#about (GitHub Pages on a custom domain; the github.io address redirects there). Click **"Try it with sample data"** to explore. The sample students are fictional.
 
 TutorLoop is a free web app for high school and college students who tutor. Log a session in about 10 seconds, see who still owes you, send parents a progress update or a payment reminder in one click, print an invoice, and export volunteer hours for your NHS sponsor. It's free and private, and it works offline after your first visit.
 
@@ -14,7 +14,7 @@ Built by Aariv Patel for the [Next Founders Hackathon](https://next-founders.dev
 
 ## Judge it in 60 seconds
 
-1. Open https://aariv.me/Tutorloop/ and click **Try it with sample data** (Maya, Ethan and Sofia are made up).
+1. Open https://aariv.xyz/Tutorloop/ and click **Try it with sample data** (Maya, Ethan and Sofia are made up).
 2. **Dashboard → Who owes you** shows each family's balance; open **Invoices**, pick a student, **Record a payment** of part of the balance, then **Print / Save PDF**.
 3. **Parent updates** turns a session's notes into an editable message; **Service hours** prints a sponsor log with a signature line.
 4. Tests (`tests/hardening.test.js` and `tests/srs.test.js` added Nov 2026; npm test re-run Nov 24, 2026): `npm test` (65 unit + 89 hardening + 11 money property + 195 memory-lab tests + service-worker check), `npm i && npm run test:dom` (68), `python3 tests/e2e.py` (214), `python3 tests/print_test.py` (33), `python3 tests/tz_test.py` (50). GitHub Actions runs all five, plus the `tests/pitch_docs_test.py` docs check and the `tests/axe_baseline.py` WCAG 2.2 axe guard, on every push (`.github/workflows/test.yml`).
@@ -137,7 +137,7 @@ python3 tests/axe_baseline.py    # 20 checks: WCAG 2.2 AA + best-practice axe-co
 
 ## Deploy (GitHub Pages)
 
-Repo **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save.** The site goes live in about a minute. This repo is served at `https://aariv.me/Tutorloop/` because the account's user site uses the custom domain `aariv.me`. Note that GitHub Pages paths are case-sensitive: `/Tutorloop/` works, `/tutorloop/` is a 404.
+Repo **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save.** The site goes live in about a minute. This repo is served at `https://aariv.xyz/Tutorloop/` because the account's user site uses the custom domain `aariv.xyz`. Note that GitHub Pages paths are case-sensitive: `/Tutorloop/` works, `/tutorloop/` is a 404.
 
 ## Known limits (honest)
 
