@@ -18,7 +18,7 @@ html { -webkit-text-size-adjust: 100%; scrollbar-width: thin; scrollbar-color: #
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: #b8bcc2; border-radius: 999px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-thumb:hover { background: #8a9096; }
-body { margin: 0; font: 15px/1.55 var(--sans); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font: 15px/1.55 var(--sans); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 a { color: var(--brand); text-underline-offset: 2px; }
 :focus-visible { outline: none; box-shadow: var(--focus); border-radius: 2px; }
 h1:focus, main:focus { outline: none; box-shadow: none; }
@@ -43,10 +43,8 @@ nav a.active:focus-visible { box-shadow: var(--focus), inset 0 -2px 0 var(--bran
 .samplebar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin: 0 0 14px; padding: 10px 14px; background: #f3efe2; border: 1px solid #d8cfb3; border-radius: var(--radius); color: #3b3626; font-size: 14px; }
 .samplebar p { margin: 0; flex: 1 1 260px; }
 
-main { max-width: 1080px; margin: 0 auto; padding: 24px; }
-/* Until app.js renders the first page, #app holds only the <noscript> note: reserve the screen so the footer
-   doesn't paint at the top and then jump down (CLS was 0.10 at 390px). Print and no-JS are unaffected. */
-@media screen { #app:has(> noscript:only-child) { min-height: 100vh; } }
+main { width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px; flex: 1 0 auto; }
+/* The flexible column layout keeps the footer stable before and after the first render. */
 @media (scripting: none) { #app:has(> noscript:only-child) { min-height: 0; } }
 h1 { font-size: 26px; font-weight: 700; letter-spacing: -.015em; margin: 0 0 4px; }
 h2 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
