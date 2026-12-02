@@ -1,8 +1,8 @@
 /* Type: IBM Plex Sans for text, IBM Plex Mono for money and counts. Self-hosted (fonts/, SIL OFL 1.1), latin subset. */
-@font-face { font-family: "Plex Sans"; src: url(fonts/plex-sans-400.woff2) format("woff2"); font-weight: 400; font-display: optional; }
-@font-face { font-family: "Plex Sans"; src: url(fonts/plex-sans-600.woff2) format("woff2"); font-weight: 500 600; font-display: optional; }
-@font-face { font-family: "Plex Sans"; src: url(fonts/plex-sans-700.woff2) format("woff2"); font-weight: 700 800; font-display: optional; }
-@font-face { font-family: "Plex Mono"; src: url(fonts/plex-mono-500.woff2) format("woff2"); font-weight: 400 700; font-display: optional; }
+@font-face { font-family: "Plex Sans"; src: url(fonts/plex-sans-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Sans"; src: url(fonts/plex-sans-600.woff2) format("woff2"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: "Plex Sans"; src: url(fonts/plex-sans-700.woff2) format("woff2"); font-weight: 700 800; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url(fonts/plex-mono-500.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 :root {
   --ink: #16181a; --muted: #4b5158; --line: #d6d4ce; --bg: #f7f5f0; --card: #fffefa;
   --brand: #1d4f7a; --brand-d: #143a5b; --brand-soft: #c3d2e0; --brand-tint: #edf2f7;
