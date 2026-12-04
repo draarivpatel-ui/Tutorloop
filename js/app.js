@@ -221,6 +221,156 @@
       <div class="actions center"><a class="btn" href="#students" data-act="startOwn">Add a student</a><button class="btn ghost" data-act="demo">Load sample data</button></div></div>`;
   }
 
+  /* ---------- judge demo: the problem, one button, and a live proof card ---------- */
+  // Static shell only (no interpolated data). The rows inside #judgeRows are added by runJudgeDemo()
+  // with createElement and textContent, never markup strings.
+  function judgeHero() {
+    return `<section class="judge no-print" aria-labelledby="judgeProblem">
+      <h2 id="judgeProblem">Student tutors lose track of who has paid, what each parent was told, and which volunteer hours still need a sponsor's signature.</h2>
+      <div class="actions judge-actions"><button type="button" class="btn" id="btnJudgeDemo" data-act="judgeDemo" aria-describedby="judgeHint">Run 30s Judge Demo</button>
+        <span class="judge-hint" id="judgeHint">One click computes this month's money, who owes you, an invoice, a parent update, a payment reminder and your service hours from the data in this browser.</span></div>
+      <div class="judge-card">
+        <div class="judge-head"><h3>Live proof</h3><span class="pill" id="judgeBadge">Not run</span><span class="judge-clock" id="judgeClock"></span></div>
+        <div class="judge-rows" id="judgeRows" aria-live="polite"><p class="judge-idle">No run yet. Each row appears only after TutorLoop computes it.</p></div>
+      </div>
+    </section>`;
+  }
+
+  // The demo drives the same TutorCore functions the views call and paces six rows into the proof
+  // card over about 30 seconds. Every value is computed from the data in this browser at run time.
+  // On an empty app it first loads the sample data through the same undoable path as the button.
+  const JUDGE_TOTAL_MS = 30000;
+  const JUDGE_STAGES = Object.freeze([
+    ['This month', judgeStageMonth], ['Who owes you', judgeStageOwed], ['Invoice', judgeStageInvoice],
+    ['Parent update', judgeStageUpdate], ['Payment reminder', judgeStageReminder], ['Service hours', judgeStageHours],
+  ]);
+  let judgeActive = false, judgeGen = 0, judgeTimer = 0, judgeTick = 0, judgeWake = null;
+
+  function judgeCard() { return document.getElementById('judgeRows'); }
+  function judgeText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+  function judgeBadge(text, cls) { const el = document.getElementById('judgeBadge'); if (el) { el.textContent = text; el.className = 'pill' + (cls ? ' ' + cls : ''); } }
+
+  function judgeRow(label, r) {
+    const box = judgeCard(); if (!box) return;
+    const idle = box.querySelector('.judge-idle'); if (idle) idle.remove();
+    const row = document.createElement('div');
+    row.className = 'judge-row ' + (r.ok === true ? 'pass' : r.ok === false ? 'fail' : 'note');
+    const mark = document.createElement('span'); mark.className = 'judge-mark';
+    mark.textContent = r.ok === true ? 'done' : r.ok === false ? 'miss' : 'note';
+    const name = document.createElement('span'); name.className = 'judge-label'; name.textContent = label;
+    const detail = document.createElement('span'); detail.className = 'judge-detail'; detail.textContent = r.detail;
+    row.appendChild(mark); row.appendChild(name); row.appendChild(detail);
+    box.appendChild(row);
+    box.setAttribute('aria-busy', 'true');
+  }
+
+  function judgeOwed() { return C.balances(state).filter(b => b.owed > 0); }
+  function judgeBusiest() {
+    let best = null, most = -1;
+    for (const b of C.balances(state)) if (b.sessions > most) { most = b.sessions; best = b; }
+    return most > 0 ? best : null;
+  }
+  const judgeNone = detail => ({ ok: null, detail });
+
+  function judgeStageMonth() {
+    const m = thisMonth(), s = C.stats(state, m);
+    if (!s.sessions) return judgeNone('No sessions in ' + C.fmtMonth(m) + ' yet, so nothing was earned or collected this month.');
+    return { ok: true, detail: C.money(s.earned) + ' earned and ' + C.money(s.collected) + ' collected in ' + C.fmtMonth(m) + ' across ' + C.plural(s.sessions, 'session') + '.' };
+  }
+  function judgeStageOwed() {
+    const owed = judgeOwed();
+    if (!owed.length) return judgeNone('Nobody owes you money. Every logged session is paid or volunteer.');
+    const total = C.cents(owed.reduce((a, b) => a + Math.round(b.owed * 100), 0) / 100);
+    return { ok: true, detail: C.plural(owed.length, 'family', 'families') + ' owe ' + C.money(total) + ' in total. ' +
+      owed.map(b => b.client.name + ' owes ' + C.money(b.owed) + ' for ' + C.plural(b.unpaidSessions, 'unpaid session')).join('. ') + '.' };
+  }
+  function judgeStageInvoice() {
+    const target = judgeOwed()[0] || judgeBusiest();
+    if (!target) return judgeNone('No sessions are logged yet, so there is no invoice to build.');
+    const inv = C.invoice(state, target.client.id, today());
+    if (!inv || !inv.items.length) return judgeNone('No unpaid sessions for ' + target.client.name + ', so the invoice is empty.');
+    return { ok: true, detail: 'Invoice ' + inv.number + ' for ' + target.client.name + ' lists ' + C.plural(inv.items.length, 'session') + ' with a total due of ' + C.money(inv.total) + '.' };
+  }
+  function judgeStageUpdate() {
+    const target = judgeBusiest();
+    if (!target) return judgeNone('No sessions are logged yet, so there is no parent update to draft.');
+    const lines = C.progressReport(state, target.client.id, '', '').split('\n');
+    const trend = lines.find(l => l.indexOf('Overall:') >= 0);
+    if (!trend) return judgeNone('No sessions for ' + target.client.name + ' yet, so the update only promises one after the next session.');
+    return { ok: true, detail: 'Update for ' + target.client.name + ' drafted from ' + C.plural(target.sessions, 'session') + ' in ' + lines.length + ' lines. Trend line: ' + trend.replace(/^\u2022 /, '') };
+  }
+  function judgeStageReminder() {
+    const target = judgeOwed()[0];
+    if (!target) return judgeNone('Nobody owes you money, so there is no reminder to write.');
+    const text = C.reminderMessage(state, target.client.id);
+    if (!text) return { ok: false, detail: 'The reminder for ' + target.client.name + ' came back empty although money is owed.' };
+    return { ok: true, detail: 'Reminder for ' + target.client.name + ' written in ' + C.plural(text.split('\n').length, 'line') + ', itemising ' + C.plural(target.unpaidSessions, 'session') + ' and ' + C.money(target.owed) + '.' +
+      (C.paymentSentence(state.profile) ? ' It ends with how to pay.' : ' No payment handle is saved yet, so it does not say how to pay.') };
+  }
+  function judgeStageHours() {
+    const sp = C.serviceProgress(state), vol = state.sessions.filter(s => s.volunteer).length;
+    if (!vol) return judgeNone('No volunteer sessions are logged yet, so the service-hour log is empty.');
+    return { ok: true, detail: sp.hours + ' service hours from ' + C.plural(vol, 'volunteer session') +
+      (sp.goal ? ', ' + sp.pct + '% of a ' + sp.goal + '-hour goal.' : '. No hour goal is set.') };
+  }
+
+  function stopJudgeDemo() {
+    if (!judgeActive) return;
+    judgeActive = false; judgeGen++;
+    clearTimeout(judgeTimer); clearInterval(judgeTick);
+    if (judgeWake) { const wake = judgeWake; judgeWake = null; wake(); }
+    const btn = document.getElementById('btnJudgeDemo'); if (btn) btn.textContent = 'Run 30s Judge Demo';
+    const box = judgeCard(); if (box) box.removeAttribute('aria-busy');
+    judgeBadge('Stopped');
+    judgeText('judgeClock', 'Stopped before completion');
+  }
+
+  async function runJudgeDemo() {
+    if (judgeActive) { stopJudgeDemo(); return null; }
+    const id = ++judgeGen;
+    judgeActive = true;
+    // An empty app has nothing to compute from, so load the sample data the same undoable way the button does.
+    if (!state.clients.length && !state.sessions.length) commit('Sample data loaded', () => { state = C.demoState(today()); });
+    const onSample = !!state.sample;
+    const btn = document.getElementById('btnJudgeDemo'); if (btn) btn.textContent = 'Stop demo';
+    judgeBadge('Running', 'vol');
+    const box = judgeCard(); if (box) box.textContent = '';
+    const started = Date.now(), results = [];
+    const clock = () => judgeText('judgeClock', Math.max(0, Math.ceil((started + JUDGE_TOTAL_MS - Date.now()) / 1000)) + ' s left, row ' + Math.min(JUDGE_STAGES.length, results.length + 1) + ' of ' + JUDGE_STAGES.length);
+    judgeTick = setInterval(clock, 1000);
+    try {
+      for (const [label, fn] of JUDGE_STAGES) {
+        let r;
+        try { r = fn(); } catch (e) { r = { ok: false, detail: 'This row could not be computed. ' + e.message }; }
+        if (id !== judgeGen) return null;
+        results.push(r);
+        judgeRow(label, r);
+        clock();
+        const wait = started + JUDGE_TOTAL_MS * (results.length / JUDGE_STAGES.length) - Date.now();
+        if (wait > 0) await new Promise(resolve => { judgeWake = resolve; judgeTimer = setTimeout(resolve, wait); });
+        judgeWake = null;
+        if (id !== judgeGen) return null;
+        if (!judgeCard()) { stopJudgeDemo(); return null; }   // the tutor navigated away from the dashboard
+      }
+      const done = results.filter(r => r.ok === true).length, miss = results.filter(r => r.ok === false).length;
+      const secs = ((Date.now() - started) / 1000).toFixed(1);
+      const verdict = { ok: miss === 0, detail: (miss ? 'Review needed. ' : 'Pass. ') + done + ' rows computed, ' + (results.length - done - miss) + ' with nothing to compute yet, ' + miss + ' failed, from ' +
+        C.plural(state.sessions.length, 'session') + ' and ' + C.plural(state.clients.length, 'student') + ' in ' + secs + ' s on ' + (onSample ? 'sample data' : 'your own data') + '. The demo stored and sent nothing.' };
+      results.push(verdict);
+      judgeRow('Verdict', verdict);
+      const card = judgeCard(); if (card) card.removeAttribute('aria-busy');
+      judgeText('judgeClock', 'Finished in ' + secs + ' s');
+      judgeBadge(verdict.ok ? 'Pass' : 'Review', verdict.ok ? 'paid' : 'judge-fail');
+      return { ok: verdict.ok, results, elapsedMs: Date.now() - started };
+    } finally {
+      if (id === judgeGen) {
+        judgeActive = false;
+        clearInterval(judgeTick);
+        const b = document.getElementById('btnJudgeDemo'); if (b) b.textContent = 'Run 30s Judge Demo';
+      }
+    }
+  }
+
   /* ---------- views ---------- */
   const views = {
     dashboard() {
@@ -229,6 +379,7 @@
         return `
           <h1 tabindex="-1">${hello}</h1>
           <p class="sub">Nothing logged yet. Try the sample data or add your first student.</p>
+          ${judgeHero()}
           <section class="card hero">
             <h2>Start here</h2>
             <p>Log a session in about 10 seconds, see who still owes you, send a parent a progress update, and export volunteer hours for your NHS sponsor. It's free, there's no account, and it works offline.</p>
@@ -285,6 +436,7 @@
       return `
         <h1 tabindex="-1">${hello}</h1>
         <p class="sub">Your tutoring business at a glance for ${esc(C.fmtMonth(m))}. <a href="#summary/${esc(m)}">Monthly summary</a></p>
+        ${judgeHero()}
         ${callout}
         <div class="grid kpis">
           <div class="card kpi"><div class="label">Earned this month</div><div class="value">${C.money(s.earned)}</div><div class="hint">${C.plural(s.paidHours, 'paid hour')}${s.effectiveRate ? ' · ' + C.money(s.effectiveRate) + '/hr' : ''}</div></div>
@@ -990,6 +1142,7 @@
       case 'plan': commit('Switched to ' + el.dataset.plan.charAt(0).toUpperCase() + el.dataset.plan.slice(1) + ' (demo, no charge)', () => { state.profile.plan = el.dataset.plan; }); break;
       case 'reset': if (confirm('Erase all students and sessions in this browser? Download a backup first if you might need it.')) commit('All data erased', () => { state = C.emptyState(); }); break;
       case 'dismissBanner': $banner.hidden = true; break;
+      case 'judgeDemo': runJudgeDemo(); break;
     }
   });
 
